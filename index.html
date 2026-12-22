@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAT-COMPUTER // UPLINK v4.2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #0a0a0f;
+      --gold: #f5c518;
+      --neon-green: #39ff14;
+      --neon-purple: #b84dff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: #e5e7eb;
+      font-family: 'Share Tech Mono', monospace;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(245, 197, 24, 0.08) 0%, transparent 55%),
+        radial-gradient(circle at 50% 100%, rgba(57, 255, 20, 0.05) 0%, transparent 50%);
+    }
+
+    /* Subtle CRT scanline overlay */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14),
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.55;
+    }
+
+    .terminal-card {
+      background: rgba(12, 14, 22, 0.92);
+      border: 1px solid rgba(245, 197, 24, 0.35);
+      border-radius: 0.85rem;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.75), inset 0 0 18px rgba(245, 197, 24, 0.04);
+    }
+
+    .glow-gold {
+      box-shadow: 0 0 16px rgba(245, 197, 24, 0.25);
+    }
+
+    .glow-green {
+      box-shadow: 0 0 18px rgba(57, 255, 20, 0.25);
+    }
+
+    .text-glow-gold {
+      text-shadow: 0 0 10px rgba(245, 197, 24, 0.6);
+    }
+
+    .text-glow-green {
+      text-shadow: 0 0 10px rgba(57, 255, 20, 0.65);
+    }
+
+    .text-glow-purple {
+      text-shadow: 0 0 16px rgba(184, 77, 255, 0.85), 0 0 32px rgba(184, 77, 255, 0.45);
+    }
+
+    @keyframes batPulse {
+      0%, 100% {
+        filter: drop-shadow(0 0 10px rgba(255, 230, 0, 0.5));
+        transform: scale(1);
+      }
+      50% {
+        filter: drop-shadow(0 0 24px rgba(255, 230, 0, 0.9));
+        transform: scale(1.04);
+      }
+    }
+
+    .bat-splash-pulse {
+      animation: batPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes batGlowGreen {
+      0%, 100% {
+        filter: drop-shadow(0 0 12px rgba(57, 255, 20, 0.7)) drop-shadow(0 0 28px rgba(57, 255, 20, 0.35));
+        transform: scale(1);
+      }
+      50% {
+        filter: drop-shadow(0 0 24px rgba(57, 255, 20, 0.95)) drop-shadow(0 0 50px rgba(57, 255, 20, 0.55));
+        transform: scale(1.05);
+      }
+    }
+
+    .bat-glow-green {
+      animation: batGlowGreen 1.6s ease-in-out infinite;
+    }
+
+    .bat-glow-red {
+      filter: drop-shadow(0 0 16px rgba(239, 68, 68, 0.85)) drop-shadow(0 0 32px rgba(239, 68, 68, 0.45));
+    }
+
+    @keyframes loadBarFill {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+
+    .splash-progress-fill {
+      animation: loadBarFill 5s linear forwards;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .pop-in {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .shake-animate {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    @keyframes finalePulse {
+      0%, 100% { box-shadow: 0 0 20px rgba(57, 255, 20, 0.35), 0 0 40px rgba(184, 77, 255, 0.25); }
+      50% { box-shadow: 0 0 34px rgba(57, 255, 20, 0.65), 0 0 60px rgba(184, 77, 255, 0.5); }
+    }
+
+    .finale-pulse {
+      animation: finalePulse 2s ease-in-out infinite;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f5c518, #d4a106);
+      color: #0a0a0f;
+      font-weight: 700;
+      border-radius: 0.65rem;
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 18px rgba(245, 197, 24, 0.55);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: rgba(57, 255, 20, 0.08);
+      border: 1px solid rgba(57, 255, 20, 0.45);
+      color: #39ff14;
+      border-radius: 0.65rem;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(57, 255, 20, 0.16);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    .terminal-input {
+      background: #07080d;
+      border: 1px solid rgba(245, 197, 24, 0.45);
+      color: #f5c518;
+      border-radius: 0.65rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .terminal-input:focus {
+      border-color: #39ff14;
+      box-shadow: 0 0 12px rgba(57, 255, 20, 0.35);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6">
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- 5-SECOND INITIAL SPLASH / LOADING SCREEN -->
+  <div
+    id="splash-screen"
+    class="fixed inset-0 z-50 bg-[#0a0a0f] flex flex-col items-center justify-center p-6 transition-opacity duration-500"
+  >
+    <div class="w-full max-w-xs flex flex-col items-center gap-6">
+      <!-- Classic Oval Bat-Symbol SVG (Transparent background, zero white) -->
+      <img
+        src="batman_logo_vector.svg"
+        alt="Classic Oval Bat-Symbol"
+        class="w-48 sm:w-56 h-auto bat-splash-pulse"
+      />
+      </svg>
+
+      <div class="w-full text-center flex flex-col gap-2.5">
+        <p class="text-xs sm:text-sm text-[#f5c518] text-glow-gold tracking-[0.22em] uppercase">
+          Initializing Bat-Computer_
+        </p>
+        <div class="w-full h-2.5 bg-[#07080d] border border-[#f5c518]/40 rounded-full overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-[#f5c518] to-[#39ff14] splash-progress-fill"></div>
+        </div>
+        <p class="text-[11px] text-[#39ff14]/80 uppercase tracking-widest">
+          Establishing Secure Cave Uplink...
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="w-full max-w-md mx-auto flex flex-col gap-4 relative z-10">
+
+    <!-- Persistent Header (Tap 5 times for hidden Parent Override) -->
+    <header
+      id="bat-header"
+      class="terminal-card glow-gold p-3.5 text-center select-none cursor-pointer"
+      title="Wayne Enterprises Terminal"
+    >
+      <div class="flex items-center justify-center gap-2 text-[#f5c518] text-xs tracking-widest uppercase">
+        <img src="batman_logo_vector.svg" alt="" class="w-7 h-auto inline-block" aria-hidden="true" />
+        <span>WAYNE ENTERPRISES // UPLINK v4.2</span>
+        <img src="batman_logo_vector.svg" alt="" class="w-7 h-auto inline-block" aria-hidden="true" />
+      </div>
+      <h1 class="text-xl sm:text-2xl font-bold tracking-wider text-[#f5c518] text-glow-gold mt-1">
+        BAT-COMPUTER
+      </h1>
+      <p id="header-status" class="text-[11px] text-[#39ff14] text-glow-green tracking-widest mt-0.5 uppercase">
+        Awaiting Operative Login
+      </p>
+    </header>
+
+    <!-- VIEW 1: LOGIN SCREEN -->
+    <main id="login-view" class="terminal-card p-5 flex flex-col gap-4">
+      <div class="text-center border-b border-[#f5c518]/20 pb-3">
+        <p class="text-sm text-[#39ff14] uppercase tracking-widest">
+          Encrypted Mission Terminal
+        </p>
+        <p class="text-xs text-gray-400 mt-1">
+          Clearance required to decrypt the 8-symbol cipher.
+        </p>
+      </div>
+
+      <form id="login-form" class="flex flex-col gap-3.5" autocomplete="off">
+        <div>
+          <label for="username-input" class="block text-xs text-[#f5c518] uppercase tracking-wider mb-1">
+            Operative ID
+          </label>
+          <input
+            id="username-input"
+            type="text"
+            class="terminal-input w-full px-3.5 py-2.5 text-base"
+            placeholder="Enter Operative ID"
+            required
+          />
+        </div>
+
+        <div>
+          <label for="password-input" class="block text-xs text-[#f5c518] uppercase tracking-wider mb-1">
+            Passcode
+          </label>
+          <input
+            id="password-input"
+            type="password"
+            class="terminal-input w-full px-3.5 py-2.5 text-base"
+            placeholder="Enter Passcode"
+            required
+          />
+        </div>
+
+        <p id="login-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-500/40 rounded-lg p-2.5 text-center"></p>
+
+        <button type="submit" class="btn-primary w-full py-3 text-base tracking-wider uppercase mt-1">
+          Access Bat-Computer
+        </button>
+      </form>
+    </main>
+
+    <!-- VIEW 2: MAIN APP (CIPHER + RIDDLE / COOLDOWN / FINALE) -->
+    <div id="app-view" class="hidden flex flex-col gap-4">
+
+      <!-- 8-Slot Cipher Progress Grid -->
+      <section class="terminal-card p-3.5">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs text-[#f5c518] uppercase tracking-wider">Cipher Matrix</span>
+          <span id="progress-label" class="text-xs text-[#39ff14]">1 / 8 Decoded</span>
+        </div>
+        <div id="cipher-grid" class="grid grid-cols-4 gap-2"></div>
+      </section>
+
+      <!-- ACTIVE RIDDLE CARD -->
+      <div id="riddle-card" class="hidden terminal-card glow-green p-4 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between border-b border-[#39ff14]/25 pb-2.5">
+          <span id="riddle-badge" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded bg-[#f5c518]/15 text-[#f5c518] border border-[#f5c518]/40 uppercase tracking-wider">
+            Slot #1
+          </span>
+          <span class="text-[11px] text-[#39ff14] uppercase tracking-widest">
+            Signal Ready
+          </span>
+        </div>
+
+        <p id="riddle-text" class="text-base leading-relaxed text-gray-100"></p>
+
+        <form id="riddle-form" class="flex flex-col gap-3" autocomplete="off">
+          <input
+            id="riddle-input"
+            type="text"
+            class="terminal-input w-full px-3.5 py-3 text-base"
+            placeholder="Type your answer..."
+            required
+          />
+
+          <p id="riddle-feedback" class="hidden text-xs rounded-lg p-2.5 text-center border"></p>
+
+          <button type="submit" class="btn-primary w-full py-3 text-sm sm:text-base tracking-wider uppercase">
+            Verify &amp; Unlock Symbol
+          </button>
+        </form>
+
+        <div class="flex flex-col gap-2 pt-1 border-t border-[#f5c518]/15">
+          <button id="hint-btn" type="button" class="btn-secondary w-full py-2 text-xs tracking-wider uppercase">
+            Telepathic Hint (Prof. X)
+          </button>
+          <p id="hint-box" class="hidden text-xs text-purple-300 bg-purple-950/40 border border-purple-500/40 rounded-lg p-2.5 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- 5-MINUTE COOLDOWN CARD -->
+      <div id="cooldown-card" class="hidden terminal-card p-5 text-center flex flex-col gap-4">
+        <div class="text-xs text-[#f5c518] uppercase tracking-widest">
+          Symbol Unlocked — Processing
+        </div>
+        <p class="text-sm text-[#39ff14] text-glow-green uppercase tracking-wider">
+          Decrypting Next Signal...
+        </p>
+
+        <div id="countdown-display" class="text-5xl font-bold tracking-widest text-[#f5c518] text-glow-gold py-1">
+          05:00
+        </div>
+
+        <div class="w-full h-3 bg-[#07080d] border border-[#f5c518]/35 rounded-full overflow-hidden">
+          <div id="cooldown-bar" class="h-full bg-gradient-to-r from-[#39ff14] to-[#f5c518] transition-all duration-1000" style="width: 0%"></div>
+        </div>
+
+        <p class="text-xs text-gray-400 leading-relaxed">
+          The Bat-computer is scrubbing interference from the purple light. Check back when the timer hits <span class="text-[#39ff14]">00:00</span>!
+        </p>
+      </div>
+
+      <!-- FINALE SCREEN -->
+      <div id="finale-card" class="hidden terminal-card finale-pulse border-[#39ff14] p-5 text-center flex flex-col gap-4">
+        <p class="text-xs text-[#39ff14] text-glow-green uppercase tracking-[0.2em]">
+          ACCESS GRANTED // SIGNAL DECRYPTED
+        </p>
+
+        <div id="finale-symbols-grid" class="grid grid-cols-8 gap-1 py-2">
+          <!-- Populated with all 8 custom rune SVGs aligned 1-8 -->
+        </div>
+
+        <div class="py-3 border-y border-[#b84dff]/40">
+          <p class="text-xs text-purple-300 uppercase tracking-widest mb-1">
+            Target Identified
+          </p>
+          <h2 class="text-4xl sm:text-5xl font-bold tracking-[0.18em] text-[#b84dff] text-glow-purple">
+            SKELETOR
+          </h2>
+        </div>
+
+        <p class="text-sm text-gray-100 leading-relaxed">
+          Alert the <span class="text-[#f5c518]">Batmen</span>, <span class="text-purple-300">Professor X</span>, <span class="text-[#39ff14]">Máximo</span>, the <span class="text-[#f5c518]">X-Men</span>, and the <span class="text-[#39ff14]">Turtles</span>—<span class="text-purple-300 font-bold">Gambit is innocent!</span> We know who's behind the purple light!
+        </p>
+
+        <div class="text-[11px] text-[#39ff14]/80 uppercase tracking-widest pt-1">
+          Case Closed • Save Christmas 🎄
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle footer -->
+    <footer class="text-center text-[10px] text-gray-600 uppercase tracking-widest pt-1">
+      Gotham Secure Network • Unauthorized Access Logged
+    </footer>
+  </div>
+
+  <!-- HIDDEN PARENT OVERRIDE MODAL -->
+  <div
+    id="override-modal"
+    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="terminal-card border-[#f5c518] w-full max-w-sm p-5 flex flex-col gap-3.5">
+      <div class="flex items-center justify-between border-b border-[#f5c518]/25 pb-2">
+        <h3 class="text-sm font-bold text-[#f5c518] uppercase tracking-wider">
+          Parent Override Console
+        </h3>
+        <button id="override-close-btn" type="button" class="text-gray-400 hover:text-white text-lg leading-none px-1">
+          &times;
+        </button>
+      </div>
+
+      <!-- Passcode Gate -->
+      <div id="override-lock" class="flex flex-col gap-3">
+        <p class="text-xs text-gray-300">Enter override authorization code:</p>
+        <input
+          id="override-code-input"
+          type="password"
+          class="terminal-input w-full px-3 py-2 text-sm"
+          placeholder="Code"
+        />
+        <p id="override-error" class="hidden text-xs text-red-400"></p>
+        <button id="override-unlock-btn" type="button" class="btn-primary w-full py-2.5 text-xs uppercase tracking-wider">
+          Authorize
+        </button>
+      </div>
+
+      <!-- Unlocked Admin Actions -->
+      <div id="override-controls" class="hidden flex flex-col gap-2.5">
+        <p class="text-xs text-[#39ff14]">Override Authorized. Choose action:</p>
+        <button id="skip-cooldown-btn" type="button" class="btn-secondary w-full py-2.5 text-xs uppercase tracking-wider">
+          Skip 5-Min Cooldown Now
+        </button>
+        <button id="reset-demo-btn" type="button" class="w-full py-2.5 text-xs uppercase tracking-wider rounded-lg border border-red-500/60 bg-red-950/50 text-red-300 hover:bg-red-900/50">
+          Reset Demo (Clear Progress)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BAT-SYMBOL FEEDBACK OVERLAY (CORRECT / WRONG) -->
+  <div
+    id="feedback-overlay"
+    class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-6"
+    role="status"
+    aria-live="polite"
+  >
+    <div id="feedback-box" class="terminal-card w-full max-w-xs p-6 text-center flex flex-col items-center gap-4">
+      <img
+        id="feedback-bat-svg"
+        src="batman_logo_vector.svg"
+        alt="Classic Oval Bat-Symbol Feedback"
+        class="w-40 h-auto"
+      />
+      <div id="feedback-symbol" class="hidden w-12 h-12 flex items-center justify-center text-[#39ff14]"></div>
+      <h3 id="feedback-title" class="text-xl font-bold tracking-widest uppercase"></h3>
+      <p id="feedback-subtitle" class="text-sm text-gray-200 leading-relaxed"></p>
+      <button id="feedback-dismiss-btn" type="button" class="btn-secondary w-full py-2.5 text-xs uppercase tracking-wider mt-1">
+        Continue
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // CONFIGURATION & DATA
+      // ============================================================
+      const STORAGE_KEY = 'batcomputer_ollie_state_v1';
+      const COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes in milliseconds
+
+      // Custom inline SVG rune symbols (#1 - #8, zero emojis)
+      const SYMBOLS = {
+        1: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter" class="w-full h-full"><path d="M50 10 L70 30 L50 50 L30 30 Z M50 30 L70 50 L50 70 L30 50 Z M50 70 L35 85 L50 92 L65 85"/></svg>',
+        2: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter" class="w-full h-full"><path d="M32 76 L32 32 L50 14 L68 32 L68 88 M32 32 L50 48 L68 32"/></svg>',
+        3: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter" class="w-full h-full"><path d="M34 14 L34 86 L74 50 Z"/></svg>',
+        4: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="round" class="w-full h-full"><path d="M26 20 C26 52 74 52 74 20 M50 46 L50 90 M32 68 L68 68 M32 82 L68 82"/></svg>',
+        5: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter" class="w-full h-full"><path d="M50 88 L50 14 M50 14 L30 32 L50 48 L70 32 Z"/></svg>',
+        6: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter" class="w-full h-full"><path d="M50 12 L72 32 L50 52 L28 32 Z M50 52 L72 72 L50 90 L28 72 Z"/></svg>',
+        7: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="round" class="w-full h-full"><path d="M50 12 C50 38 38 50 12 50 C38 50 50 62 50 88 C50 62 62 50 88 50 C62 50 50 38 50 12 Z"/></svg>',
+        8: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="round" class="w-full h-full"><path d="M26 86 C36 62 32 48 36 30 C42 12 72 12 78 36 C80 42 82 46 84 50 M42 64 L66 64 M54 64 L54 80"/><circle cx="54" cy="40" r="8" fill="currentColor" stroke="none"/></svg>'
+      };
+
+      // Full 8-slot cipher representing SKELETOR
+      const CIPHER_SLOTS = [
+        { slot: 1, letter: 'S', preSolved: false },
+        { slot: 2, letter: 'K', preSolved: false },
+        { slot: 3, letter: 'E', preSolved: false },
+        { slot: 4, letter: 'L', preSolved: false },
+        { slot: 5, letter: 'E', preSolved: false },
+        { slot: 6, letter: 'T', preSolved: true }, // Pre-solved by the Batmen
+        { slot: 7, letter: 'O', preSolved: false },
+        { slot: 8, letter: 'R', preSolved: false }
+      ];
+
+      // Scrambled riddles so Oliver must match symbols to letters to positions
+      const RIDDLES = [
+        {
+          slot: 4,
+          letter: 'L',
+          question: "X-Men wear me as a rule, and Turtles hate me when it's not a W—what letter?",
+          answers: ['l', 'letter l'],
+          hint: 'The opposite of a Win is taking an ___.'
+        },
+        {
+          slot: 7,
+          letter: 'O',
+          question: 'I have a full face in the dark, zero corners, and show up once in GOTHAM and twice in MOON.',
+          answers: ['o', 'letter o'],
+          hint: "It's round like a full moon."
+        },
+        {
+          slot: 1,
+          letter: 'S',
+          question: 'What tiny electric visitor hid under the porcelain tree and handed over slot #1?',
+          answers: ['pikachu', 'pika'],
+          hint: 'Think yellow, electric, and Pokémon!'
+        },
+        {
+          slot: 8,
+          letter: 'R',
+          question: "A Jedi's plasma blade hums, and pirates shout me—what letter finishes the cipher?",
+          answers: ['r', 'letter r'],
+          hint: 'Arrr, matey!'
+        },
+        {
+          slot: 3,
+          letter: 'E',
+          question: "I'm at the start of every echo and the end of time—what letter am I?",
+          answers: ['e', 'letter e'],
+          hint: "Say 'Echo' and 'Time' out loud—what letter do they share?"
+        },
+        {
+          slot: 5,
+          letter: 'E',
+          question: "Which hero's glowing cards were wrongly blamed for the purple flash near the printer?",
+          answers: ['gambit', 'remy'],
+          hint: 'The Turtles thought his name ended with T!'
+        },
+        {
+          slot: 2,
+          letter: 'K',
+          question: 'I open doors without a hinge, and in the Batcave I unlock the vault—what am I?',
+          answers: ['key', 'a key'],
+          hint: 'Look at the symbol next to #2!'
+        }
+      ];
+
+      // ============================================================
+      // STATE MANAGEMENT
+      // ============================================================
+      function defaultState() {
+        return {
+          loggedIn: false,
+          solvedSlots: [6], // Slot #6 (T) starts unlocked
+          cooldownUntil: null
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const solved = Array.isArray(parsed.solvedSlots) ? parsed.solvedSlots : [6];
+          if (!solved.includes(6)) solved.push(6);
+          return {
+            loggedIn: Boolean(parsed.loggedIn),
+            solvedSlots: solved,
+            cooldownUntil: typeof parsed.cooldownUntil === 'number' ? parsed.cooldownUntil : null
+          };
+        } catch (err) {
+          console.error('State load error:', err);
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('State save error:', err);
+        }
+      }
+
+      let state = loadState();
+      let cooldownInterval = null;
+
+      // ============================================================
+      // DOM REFERENCES
+      // ============================================================
+      const splashScreen = document.getElementById('splash-screen');
+      const headerStatus = document.getElementById('header-status');
+      const batHeader = document.getElementById('bat-header');
+
+      const loginView = document.getElementById('login-view');
+      const loginForm = document.getElementById('login-form');
+      const usernameInput = document.getElementById('username-input');
+      const passwordInput = document.getElementById('password-input');
+      const loginError = document.getElementById('login-error');
+
+      const appView = document.getElementById('app-view');
+      const cipherGrid = document.getElementById('cipher-grid');
+      const progressLabel = document.getElementById('progress-label');
+
+      const riddleCard = document.getElementById('riddle-card');
+      const riddleBadge = document.getElementById('riddle-badge');
+      const riddleText = document.getElementById('riddle-text');
+      const riddleForm = document.getElementById('riddle-form');
+      const riddleInput = document.getElementById('riddle-input');
+      const riddleFeedback = document.getElementById('riddle-feedback');
+      const hintBtn = document.getElementById('hint-btn');
+      const hintBox = document.getElementById('hint-box');
+
+      const cooldownCard = document.getElementById('cooldown-card');
+      const countdownDisplay = document.getElementById('countdown-display');
+      const cooldownBar = document.getElementById('cooldown-bar');
+
+      const finaleCard = document.getElementById('finale-card');
+
+      // Override modal elements
+      const overrideModal = document.getElementById('override-modal');
+      const overrideCloseBtn = document.getElementById('override-close-btn');
+      const overrideLock = document.getElementById('override-lock');
+      const overrideCodeInput = document.getElementById('override-code-input');
+      const overrideError = document.getElementById('override-error');
+      const overrideUnlockBtn = document.getElementById('override-unlock-btn');
+      const overrideControls = document.getElementById('override-controls');
+      const skipCooldownBtn = document.getElementById('skip-cooldown-btn');
+      const resetDemoBtn = document.getElementById('reset-demo-btn');
+
+      // Feedback Overlay elements
+      const feedbackOverlay = document.getElementById('feedback-overlay');
+      const feedbackBox = document.getElementById('feedback-box');
+      const feedbackBatSvg = document.getElementById('feedback-bat-svg');
+      const feedbackSymbol = document.getElementById('feedback-symbol');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const feedbackSubtitle = document.getElementById('feedback-subtitle');
+      const feedbackDismissBtn = document.getElementById('feedback-dismiss-btn');
+
+      let feedbackCallback = null;
+
+      function showBatFeedback(isCorrect, title, subtitle, onDismiss, slotNum) {
+        feedbackCallback = typeof onDismiss === 'function' ? onDismiss : null;
+        feedbackTitle.textContent = title;
+        feedbackSubtitle.textContent = subtitle;
+
+        feedbackBox.classList.remove('pop-in', 'shake-animate', 'border-[#39ff14]', 'border-red-500', 'glow-green');
+        feedbackBatSvg.classList.remove('bat-glow-green', 'bat-glow-red');
+
+        if (isCorrect) {
+          feedbackBox.classList.add('border-[#39ff14]', 'glow-green', 'pop-in');
+          feedbackBatSvg.classList.add('bat-glow-green');
+          feedbackTitle.className = 'text-xl font-bold tracking-widest uppercase text-[#39ff14] text-glow-green';
+          feedbackDismissBtn.textContent = 'Continue';
+          if (slotNum && SYMBOLS[slotNum]) {
+            feedbackSymbol.innerHTML = SYMBOLS[slotNum];
+            feedbackSymbol.classList.remove('hidden');
+          } else {
+            feedbackSymbol.classList.add('hidden');
+          }
+        } else {
+          feedbackBox.classList.add('border-red-500', 'shake-animate');
+          feedbackBatSvg.classList.add('bat-glow-red');
+          feedbackTitle.className = 'text-xl font-bold tracking-widest uppercase text-red-400';
+          feedbackDismissBtn.textContent = 'Try Again';
+          feedbackSymbol.classList.add('hidden');
+        }
+
+        feedbackOverlay.classList.remove('hidden');
+      }
+
+      feedbackDismissBtn.addEventListener('click', function () {
+        feedbackOverlay.classList.add('hidden');
+        if (feedbackCallback) {
+          const cb = feedbackCallback;
+          feedbackCallback = null;
+          cb();
+        }
+      });
+
+      // ============================================================
+      // HELPERS
+      // ============================================================
+      function normalize(str) {
+        return String(str || '').trim().toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ');
+      }
+
+      function getNextUnsolvedRiddle() {
+        return RIDDLES.find((r) => !state.solvedSlots.includes(r.slot)) || null;
+      }
+
+      function formatTime(ms) {
+        const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+        const mins = Math.floor(totalSeconds / 60);
+        const secs = totalSeconds % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function stopCooldownTimer() {
+        if (cooldownInterval) {
+          clearInterval(cooldownInterval);
+          cooldownInterval = null;
+        }
+      }
+
+      // ============================================================
+      // RENDERING
+      // ============================================================
+      function renderCipherGrid() {
+        cipherGrid.innerHTML = '';
+        CIPHER_SLOTS.forEach((item) => {
+          const isSolved = state.solvedSlots.includes(item.slot);
+          const tile = document.createElement('div');
+          tile.className = isSolved
+            ? 'rounded-lg p-2 text-center border border-[#39ff14]/70 bg-[#39ff14]/10 glow-green flex flex-col items-center'
+            : 'rounded-lg p-2 text-center border border-[#f5c518]/25 bg-[#07080d] opacity-80 flex flex-col items-center';
+
+          tile.innerHTML = `
+            <div class="text-[10px] ${isSolved ? 'text-[#f5c518]' : 'text-gray-500'}">#${item.slot}</div>
+            <div class="w-8 h-8 my-1 ${isSolved ? 'text-[#f5c518]' : 'text-gray-400'}">${SYMBOLS[item.slot]}</div>
+            <div class="text-lg font-bold ${isSolved ? 'text-[#39ff14] text-glow-green' : 'text-gray-500'}">
+              ${isSolved ? item.letter : '?'}
+            </div>
+          `;
+          cipherGrid.appendChild(tile);
+        });
+
+        progressLabel.textContent = `${state.solvedSlots.length} / 8 Decoded`;
+      }
+
+      function renderFinaleSymbols() {
+        const grid = document.getElementById('finale-symbols-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        CIPHER_SLOTS.forEach((item) => {
+          const cell = document.createElement('div');
+          cell.className = 'flex flex-col items-center gap-0.5 text-[#b84dff]';
+          cell.innerHTML = `
+            <div class="text-[9px] text-gray-400">#${item.slot}</div>
+            <div class="w-7 h-7">${SYMBOLS[item.slot]}</div>
+            <div class="text-xs font-bold text-[#39ff14]">${item.letter}</div>
+          `;
+          grid.appendChild(cell);
+        });
+      }
+
+      function renderView() {
+        stopCooldownTimer();
+
+        if (!state.loggedIn) {
+          loginView.classList.remove('hidden');
+          appView.classList.add('hidden');
+          headerStatus.textContent = 'Awaiting Operative Login';
+          return;
+        }
+
+        loginView.classList.add('hidden');
+        appView.classList.remove('hidden');
+        renderCipherGrid();
+
+        const nextRiddle = getNextUnsolvedRiddle();
+
+        // Check if all 8 slots are solved -> Finale!
+        if (!nextRiddle) {
+          riddleCard.classList.add('hidden');
+          cooldownCard.classList.add('hidden');
+          renderFinaleSymbols();
+          finaleCard.classList.remove('hidden');
+          headerStatus.textContent = 'Target Identified: SKELETOR';
+          return;
+        }
+
+        finaleCard.classList.add('hidden');
+
+        // Check if cooldown is active
+        const now = Date.now();
+        if (state.cooldownUntil && state.cooldownUntil > now) {
+          riddleCard.classList.add('hidden');
+          cooldownCard.classList.remove('hidden');
+          headerStatus.textContent = 'Decrypting Next Signal...';
+          startCooldownLoop();
+          return;
+        }
+
+        // Cooldown expired -> clear it and show next riddle
+        if (state.cooldownUntil && state.cooldownUntil <= now) {
+          state.cooldownUntil = null;
+          saveState();
+        }
+
+        cooldownCard.classList.add('hidden');
+        riddleCard.classList.remove('hidden');
+        headerStatus.textContent = `Active Cipher Slot #${nextRiddle.slot}`;
+
+        riddleBadge.innerHTML = `<span>Slot #${nextRiddle.slot}</span><span class="w-5 h-5 inline-block text-[#f5c518]">${SYMBOLS[nextRiddle.slot]}</span>`;
+        riddleText.textContent = nextRiddle.question;
+        riddleInput.value = '';
+        riddleFeedback.classList.add('hidden');
+        hintBox.classList.add('hidden');
+        hintBox.textContent = '';
+      }
+
+      function startCooldownLoop() {
+        const update = () => {
+          const remaining = state.cooldownUntil - Date.now();
+          if (remaining <= 0) {
+            state.cooldownUntil = null;
+            saveState();
+            stopCooldownTimer();
+            renderView();
+            return;
+          }
+          countdownDisplay.textContent = formatTime(remaining);
+          const elapsedPct = Math.min(100, Math.max(0, ((COOLDOWN_MS - remaining) / COOLDOWN_MS) * 100));
+          cooldownBar.style.width = `${elapsedPct}%`;
+        };
+        update();
+        cooldownInterval = setInterval(update, 1000);
+      }
+
+      // ============================================================
+      // EVENT LISTENERS
+      // ============================================================
+      loginForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const user = normalize(usernameInput.value);
+        const pass = normalize(passwordInput.value);
+
+        const validUser = user === 'ollie';
+        const validPass = pass === 'gotham' || pass === 'batcave';
+
+        if (validUser && validPass) {
+          state.loggedIn = true;
+          saveState();
+          loginError.classList.add('hidden');
+          renderView();
+        } else {
+          loginError.textContent = 'ACCESS DENIED. Invalid credentials.';
+          loginError.classList.remove('hidden');
+        }
+      });
+
+      riddleForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const current = getNextUnsolvedRiddle();
+        if (!current) return;
+
+        const attempt = normalize(riddleInput.value);
+        const isCorrect = current.answers.some((ans) => normalize(ans) === attempt);
+
+        if (isCorrect) {
+          if (!state.solvedSlots.includes(current.slot)) {
+            state.solvedSlots.push(current.slot);
+          }
+
+          const hasMore = Boolean(getNextUnsolvedRiddle());
+          if (hasMore) {
+            state.cooldownUntil = Date.now() + COOLDOWN_MS;
+          } else {
+            state.cooldownUntil = null;
+          }
+          saveState();
+
+          showBatFeedback(
+            true,
+            'YOU GOT IT RIGHT!',
+            `Letter ${current.letter} unlocked for Position #${current.slot}`,
+            () => renderView(),
+            current.slot
+          );
+        } else {
+          showBatFeedback(
+            false,
+            'TRY AGAIN',
+            'That answer does not match the Bat-Computer cipher.'
+          );
+        }
+      });
+
+      hintBtn.addEventListener('click', function () {
+        const current = getNextUnsolvedRiddle();
+        if (!current) return;
+        hintBox.textContent = `Prof. X: "${current.hint}"`;
+        hintBox.classList.remove('hidden');
+      });
+
+      // Hidden Parent Override: tap header 5 times rapidly
+      let headerTaps = 0;
+      let tapResetTimer = null;
+
+      batHeader.addEventListener('click', function () {
+        headerTaps += 1;
+        clearTimeout(tapResetTimer);
+        tapResetTimer = setTimeout(() => { headerTaps = 0; }, 1800);
+
+        if (headerTaps >= 5) {
+          headerTaps = 0;
+          overrideCodeInput.value = '';
+          overrideError.classList.add('hidden');
+          overrideLock.classList.remove('hidden');
+          overrideControls.classList.add('hidden');
+          overrideModal.classList.remove('hidden');
+        }
+      });
+
+      overrideCloseBtn.addEventListener('click', function () {
+        overrideModal.classList.add('hidden');
+      });
+
+      overrideUnlockBtn.addEventListener('click', function () {
+        if (normalize(overrideCodeInput.value) === 'bruce') {
+          overrideLock.classList.add('hidden');
+          overrideControls.classList.remove('hidden');
+          overrideError.classList.add('hidden');
+        } else {
+          overrideError.textContent = 'Invalid override code.';
+          overrideError.classList.remove('hidden');
+        }
+      });
+
+      skipCooldownBtn.addEventListener('click', function () {
+        state.cooldownUntil = null;
+        saveState();
+        overrideModal.classList.add('hidden');
+        renderView();
+      });
+
+      resetDemoBtn.addEventListener('click', function () {
+        state = defaultState();
+        saveState();
+        overrideModal.classList.add('hidden');
+        renderView();
+      });
+
+      // ============================================================
+      // BOOTSTRAP WITH 5-SECOND BAT-SYMBOL SPLASH SCREEN
+      // ============================================================
+      renderView();
+
+      setTimeout(function () {
+        splashScreen.classList.add('opacity-0');
+        setTimeout(function () {
+          splashScreen.classList.add('hidden');
+        }, 500);
+      }, 5000);
+    })();
+  </script>
+</body>
+</html>
