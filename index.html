@@ -210,7 +210,6 @@
         alt="Classic Oval Bat-Symbol"
         class="w-48 sm:w-56 h-auto bat-splash-pulse"
       />
-      </svg>
 
       <div class="w-full text-center flex flex-col gap-2.5">
         <p class="text-xs sm:text-sm text-[#f5c518] text-glow-gold tracking-[0.22em] uppercase">
@@ -388,6 +387,10 @@
           Alert the <span class="text-[#f5c518]">Batmen</span>, <span class="text-purple-300">Professor X</span>, <span class="text-[#39ff14]">Máximo</span>, the <span class="text-[#f5c518]">X-Men</span>, and the <span class="text-[#39ff14]">Turtles</span>—<span class="text-purple-300 font-bold">Gambit is innocent!</span> We know who's behind the purple light!
         </p>
 
+        <p id="incoming-status" class="text-[11px] text-[#f5c518] uppercase tracking-widest animate-pulse">
+          Monitoring Bat-Frequency... (30s)
+        </p>
+
         <div class="text-[11px] text-[#39ff14]/80 uppercase tracking-widest pt-1">
           Case Closed • Save Christmas 🎄
         </div>
@@ -464,6 +467,42 @@
       <p id="feedback-subtitle" class="text-sm text-gray-200 leading-relaxed"></p>
       <button id="feedback-dismiss-btn" type="button" class="btn-secondary w-full py-2.5 text-xs uppercase tracking-wider mt-1">
         Continue
+      </button>
+    </div>
+  </div>
+
+  <!-- INCOMING MESSAGE OVERLAY (30s AFTER SKELETOR REVEAL) -->
+  <div
+    id="incoming-message-overlay"
+    class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-6"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="terminal-card finale-pulse border-[#f5c518] w-full max-w-sm p-6 text-center flex flex-col items-center gap-4 pop-in">
+      <img
+        src="batman_logo_vector.svg"
+        alt="Classic Oval Bat-Symbol"
+        class="w-32 h-auto bat-splash-pulse"
+      />
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/70 border border-red-500/70 text-red-400 text-xs font-bold uppercase tracking-[0.2em] animate-pulse">
+        <span>●</span>
+        <span>Incoming Message</span>
+      </div>
+      <h3 class="text-lg font-bold text-[#f5c518] text-glow-gold uppercase tracking-wider">
+        Urgent Alert for Oliver!
+      </h3>
+      <p class="text-sm text-gray-100 leading-relaxed">
+        Another <span class="text-[#f5c518] font-bold">Batman</span> just found the clue to where <span class="text-purple-300 font-bold">Skeletor</span> is hiding—you need to go capture him!
+      </p>
+      <div class="w-full rounded-lg border border-[#39ff14]/60 bg-[#39ff14]/10 p-3.5 text-sm text-[#39ff14] font-bold leading-relaxed uppercase tracking-widest">
+        <ul class="list-disc list-inside text-left inline-block space-y-1">
+          <li>Heavy</li>
+          <li>Stretch</li>
+          <li>Power</li>
+        </ul>
+      </div>
+      <button id="incoming-dismiss-btn" type="button" class="btn-primary w-full py-3 text-xs uppercase tracking-wider mt-1">
+        Got It — Move Out!
       </button>
     </div>
   </div>
@@ -594,6 +633,9 @@
 
       let state = loadState();
       let cooldownInterval = null;
+      let incomingTimer = null;
+      let incomingCountdownInterval = null;
+      let incomingShown = false;
 
       // ============================================================
       // DOM REFERENCES
@@ -646,6 +688,11 @@
       const feedbackTitle = document.getElementById('feedback-title');
       const feedbackSubtitle = document.getElementById('feedback-subtitle');
       const feedbackDismissBtn = document.getElementById('feedback-dismiss-btn');
+
+      // Incoming Message elements
+      const incomingOverlay = document.getElementById('incoming-message-overlay');
+      const incomingDismissBtn = document.getElementById('incoming-dismiss-btn');
+      const incomingStatus = document.getElementById('incoming-status');
 
       let feedbackCallback = null;
 
@@ -713,6 +760,50 @@
         }
       }
 
+      function stopIncomingTimers() {
+        if (incomingTimer) {
+          clearTimeout(incomingTimer);
+          incomingTimer = null;
+        }
+        if (incomingCountdownInterval) {
+          clearInterval(incomingCountdownInterval);
+          incomingCountdownInterval = null;
+        }
+      }
+
+      function scheduleIncomingMessage() {
+        if (incomingShown || incomingTimer) return;
+        let secondsLeft = 30;
+        if (incomingStatus) {
+          incomingStatus.textContent = `Monitoring Bat-Frequency... (${secondsLeft}s)`;
+          incomingStatus.classList.remove('hidden');
+        }
+        incomingCountdownInterval = setInterval(function () {
+          secondsLeft -= 1;
+          if (secondsLeft > 0) {
+            if (incomingStatus) {
+              incomingStatus.textContent = `Monitoring Bat-Frequency... (${secondsLeft}s)`;
+            }
+          } else {
+            clearInterval(incomingCountdownInterval);
+            incomingCountdownInterval = null;
+          }
+        }, 1000);
+
+        incomingTimer = setTimeout(function () {
+          stopIncomingTimers();
+          incomingShown = true;
+          if (incomingStatus) {
+            incomingStatus.textContent = 'Incoming Transmission Received!';
+          }
+          incomingOverlay.classList.remove('hidden');
+        }, 30000);
+      }
+
+      incomingDismissBtn.addEventListener('click', function () {
+        incomingOverlay.classList.add('hidden');
+      });
+
       // ============================================================
       // RENDERING
       // ============================================================
@@ -777,12 +868,12 @@
           renderFinaleSymbols();
           finaleCard.classList.remove('hidden');
           headerStatus.textContent = 'Target Identified: SKELETOR';
+          scheduleIncomingMessage();
           return;
         }
 
         finaleCard.classList.add('hidden');
-
-        // Check if cooldown is active
+        stopIncomingTimers();
         const now = Date.now();
         if (state.cooldownUntil && state.cooldownUntil > now) {
           riddleCard.classList.add('hidden');
@@ -938,21 +1029,33 @@
       resetDemoBtn.addEventListener('click', function () {
         state = defaultState();
         saveState();
+        incomingShown = false;
+        stopIncomingTimers();
+        incomingOverlay.classList.add('hidden');
         overrideModal.classList.add('hidden');
         renderView();
       });
 
       // ============================================================
-      // BOOTSTRAP WITH 5-SECOND BAT-SYMBOL SPLASH SCREEN
+      // INITIALIZATION & 5-SECOND SPLASH SCREEN
       // ============================================================
-      renderView();
+      function initApp() {
+        renderView();
+        setTimeout(() => {
+          if (splashScreen) {
+            splashScreen.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+              splashScreen.classList.add('hidden');
+            }, 500);
+          }
+        }, 5000);
+      }
 
-      setTimeout(function () {
-        splashScreen.classList.add('opacity-0');
-        setTimeout(function () {
-          splashScreen.classList.add('hidden');
-        }, 500);
-      }, 5000);
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
     })();
   </script>
 </body>
